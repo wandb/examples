@@ -47,6 +47,6 @@ A bunch of scripts for simple `fastai` core tasks with `wandb` logging enabled.
 
 A more complex example,  we retrieve data from an S3 bucket and then train a segmentation model on top of it.
 
-## [fastai-v1](fasta-v1-examples)
+## [fastai-v1](fastai-v1-examples)
 
 Examples using the old `fastai` v1 library. They are not maintained anymore.
