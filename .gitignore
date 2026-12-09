@@ -3,6 +3,7 @@
 wandb
 !examples/minimal-hydra-example/configs/wandb/
 wandb-debug.log
+/marimo/**/__marimo__/
 __pycache__
 .ipynb_checkpoints
 .DS_Store
