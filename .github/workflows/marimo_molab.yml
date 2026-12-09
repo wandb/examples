@@ -4,25 +4,21 @@ name: marimo molab links
 # notebook to molab (https://molab.marimo.io), which runs any public marimo
 # notebook on GitHub in a hosted environment with no local setup.
 #
-# Security note: this uses `pull_request_target` so the comment can also be
-# posted on PRs from forks (a plain `pull_request` event gives fork PRs a
-# read-only token that cannot comment). The job NEVER checks out or executes
-# PR code — it only reads changed-file metadata and file contents as text
-# through the API, then posts a comment. Do not add a checkout of the PR head
-# or run any PR-provided code in this workflow.
+# The comment job runs on same-repository PRs so it can request a write token.
+# It inspects changed files as text through the GitHub API.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
     paths:
       - '**/*.py'
 
-permissions:
-  contents: read
-  pull-requests: write
-
 jobs:
   molab-links:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - name: Comment molab links for modified marimo notebooks
