@@ -1,9 +1,9 @@
 # /// script
 # requires-python = ">=3.12,<3.14"
 # dependencies = [
-#     "accelerate",
-#     "datasets",
-#     "evaluate",
+#     "accelerate==1.16.0",
+#     "datasets==5.0.1",
+#     "evaluate==0.4.6",
 #     "marimo>=0.24.2",
 #     "scikit-learn==1.9.1",
 #     "scipy==1.18.1",
@@ -253,8 +253,6 @@ def _(available_entities):
     return (wandb_setup_form,)
 
 
-
-
 @app.cell(hide_code=True)
 def _(wandb_setup_form):
     mo.stop(wandb_setup_form.value is None)
@@ -265,7 +263,6 @@ def _(wandb_setup_form):
 
     entity = _entity
     project = _project
-
     return entity, project
 
 
@@ -320,6 +317,12 @@ def _(entity, project):
     run_environment["WANDB_WATCH"] = "all"
     if entity is not None:
         run_environment["WANDB_ENTITY"] = entity
+
+    # This notebook trains with PyTorch only. Setting USE_TORCH=1 tells the
+    # Transformers library to skip TensorFlow imports, which avoids errors
+    # from the Keras 3 / tf_keras incompatibility in the environment.
+    run_environment["USE_TORCH"] = "1"
+
     return (run_environment,)
 
 
