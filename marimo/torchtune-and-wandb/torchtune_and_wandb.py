@@ -58,7 +58,7 @@ def _():
 
     # Fine-tune SmolLM2 with LoRA and Weights & Biases
 
-    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/convert/torchtune-and-wandb/torchtune_and_wandb.py/server)
+    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/wandb/examples/blob/main/marimo/torchtune-and-wandb/torchtune_and_wandb.py/server)
 
     This notebook uses [Transformers](https://huggingface.co/docs/transformers) and
     [PEFT](https://huggingface.co/docs/peft) to fine-tune a small language model
