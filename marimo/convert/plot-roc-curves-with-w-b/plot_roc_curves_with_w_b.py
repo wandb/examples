@@ -1,6 +1,7 @@
 # /// script
 # requires-python = ">=3.11,<3.14"
 # dependencies = [
+#     "datasets==5.2.0",
 #     "marimo>=0.24.2",
 #     "numpy>=1.26",
 #     "pandas>=2.2",
@@ -17,18 +18,17 @@
 
 import marimo
 
-__generated_with = "0.25.1"
+__generated_with = "0.25.2"
 app = marimo.App(
     width="medium",
     app_title="Plot ROC Curves with Weights & Biases",
+    auto_download=["html"],
 )
 
 with app.setup:
     import shutil
     import tempfile
-    import zipfile
     from pathlib import Path
-    from urllib.request import urlopen
 
     import marimo as mo
     import numpy as np
@@ -42,10 +42,10 @@ with app.setup:
     from tensorflow.keras.preprocessing.image import ImageDataGenerator
     from wandb.integration.keras import WandbMetricsLogger
 
-    DATASET_URL = "https://storage.googleapis.com/wandb_datasets/nature_12K.zip"
     RUNTIME_CACHE_ROOT = (
         Path(tempfile.gettempdir()) / "wandb-examples" / "inaturalist-12k"
     )
+
 
 
 @app.cell(hide_code=True)
@@ -137,7 +137,7 @@ def _():
 
 
 @app.cell(hide_code=True)
-def _():
+def _(wandb_api_form):
     from wandb.sdk.lib.service.service_connection import (
         WandbApiFailedError as _WandbApiFailedError,
     )
@@ -216,7 +216,7 @@ def _():
 
 
 @app.cell(hide_code=True)
-def _():
+def _(available_entities):
     def _validate_wandb_target(value):
         if value is None:
             return None
@@ -260,10 +260,8 @@ def _():
     return (wandb_setup_form,)
 
 
-
-
 @app.cell(hide_code=True)
-def _():
+def _(wandb_setup_form):
     mo.stop(wandb_setup_form.value is None)
 
     _submission = wandb_setup_form.value
@@ -272,10 +270,7 @@ def _():
 
     entity = _entity
     project = _project
-
     return entity, project
-
-
 
 
 @app.cell(hide_code=True)
@@ -505,8 +500,6 @@ def _(config, entity, model, project, train_generator, validation_generator):
     return
 
 
-
-
 @app.cell(hide_code=True)
 def _():
     mo.md(r"""
@@ -538,8 +531,7 @@ def dataset_classes_with_images(directory):
 
 @app.function
 def ensure_dataset():
-    """Materialize and extract the remote dataset once, then return its paths."""
-    archive_path = RUNTIME_CACHE_ROOT / "nature_12K.zip"
+    """Download and extract the iNaturalist 12K dataset from HuggingFace."""
     train_path = RUNTIME_CACHE_ROOT / "inaturalist_12K" / "train"
     validation_path = RUNTIME_CACHE_ROOT / "inaturalist_12K" / "val"
 
@@ -548,24 +540,36 @@ def ensure_dataset():
         return str(train_path), str(validation_path)
 
     RUNTIME_CACHE_ROOT.mkdir(parents=True, exist_ok=True)
-    if not archive_path.exists():
-        partial_path = archive_path.with_suffix(".zip.part")
-        # Keras needs local directories, so stream the remote archive into the
-        # runtime cache without loading 3.6 GB into memory.
-        with urlopen(DATASET_URL, timeout=60) as source:
-            with partial_path.open("wb") as destination:
-                shutil.copyfileobj(source, destination)
-        partial_path.replace(archive_path)
 
-    with zipfile.ZipFile(archive_path) as archive:
-        archive.extractall(archive_path.parent)
+    # Remove any partial extraction before re-downloading
+    inat_dir = RUNTIME_CACHE_ROOT / "inaturalist_12K"
+    if inat_dir.exists():
+        shutil.rmtree(inat_dir)
+
+    from datasets import load_dataset
+
+    label_names = [
+        "Amphibia", "Animalia", "Arachnida", "Aves", "Fungi",
+        "Insecta", "Mammalia", "Mollusca", "Plantae", "Reptilia",
+    ]
+
+    split_dirs = {"train": train_path, "validation": validation_path}
+    ds = load_dataset("demoyolo/inaturalist-12k", streaming=True)
+    for split_name, split_dir in split_dirs.items():
+        for i, example in enumerate(ds[split_name]):
+            label = label_names[example["label"]]
+            class_dir = split_dir / label
+            class_dir.mkdir(parents=True, exist_ok=True)
+            example["image"].convert("RGB").save(
+                class_dir / f"{label}_{i:05d}.jpg", format="JPEG"
+            )
 
     train_classes = dataset_classes_with_images(train_path)
     if len(train_classes) != 10 or train_classes != dataset_classes_with_images(validation_path):
         raise ValueError(
             "The extracted dataset must contain the same ten classes with images "
-            f"in both train and val. Check {archive_path}; replace an incomplete "
-            "archive and rerun dataset preparation."
+            f"in both train and val. Check {RUNTIME_CACHE_ROOT}; rerun "
+            "dataset preparation."
         )
 
     return str(train_path), str(validation_path)
