@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.12,<3.13"
 # dependencies = [
-#     "colabfold[alphafold-minus-jax]>=1.6.3,<1.7",
+#     "colabfold[alphafold]==1.6.3",
 #     "jax>=0.6.2,<0.12; sys_platform == 'darwin' and platform_machine == 'arm64'",
 #     "jax[cuda13]>=0.6.2,<0.12; sys_platform == 'linux'",
 #     "marimo>=0.24.0",
@@ -17,7 +17,11 @@
 import marimo
 
 __generated_with = "0.25.2"
-app = marimo.App(width="medium", app_title="ColabFold with Weights & Biases")
+app = marimo.App(
+    width="medium",
+    app_title="ColabFold with Weights & Biases",
+    auto_download=["html"],
+)
 
 with app.setup:
     import json
@@ -495,7 +499,18 @@ def _(
         command_environment["CUDA_VISIBLE_DEVICES"] = ""
 
     started_at = time.monotonic()
-    subprocess.run(command, env=command_environment, check=True)
+    _fold_proc = subprocess.run(
+        command, env=command_environment,
+        capture_output=True, text=True,
+    )
+    if _fold_proc.stdout:
+        print(_fold_proc.stdout)
+    if _fold_proc.returncode != 0:
+        raise RuntimeError(
+            f"ColabFold failed with exit code {_fold_proc.returncode}.\n"
+            f"Command: {' '.join(command)}\n"
+            f"Stderr:\n{_fold_proc.stderr}"
+        )
     wall_time_seconds = time.monotonic() - started_at
 
     structure_candidates = sorted(prediction_dir.glob(f"{sequence_id}_relaxed_rank_001_*.pdb"))

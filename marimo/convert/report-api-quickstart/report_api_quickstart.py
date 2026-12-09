@@ -11,7 +11,7 @@
 
 import marimo
 
-__generated_with = "0.25.1"
+__generated_with = "0.25.2"
 app = marimo.App(
     width="medium",
     app_title="Weights & Biases Report API Quickstart",
@@ -110,7 +110,7 @@ def _():
 
 
 @app.cell(hide_code=True)
-def _():
+def _(wandb_api_form):
     from wandb.sdk.lib.service.service_connection import (
         WandbApiFailedError as _WandbApiFailedError,
     )
@@ -189,7 +189,7 @@ def _():
 
 
 @app.cell(hide_code=True)
-def _():
+def _(available_entities):
     def _validate_wandb_target(value):
         if value is None:
             return None
@@ -233,10 +233,8 @@ def _():
     return (wandb_setup_form,)
 
 
-
-
 @app.cell(hide_code=True)
-def _():
+def _(wandb_setup_form):
     mo.stop(wandb_setup_form.value is None)
 
     _submission = wandb_setup_form.value
@@ -245,10 +243,7 @@ def _():
 
     entity = _entity
     project = _project
-
     return entity, project
-
-
 
 
 @app.cell(hide_code=True)
@@ -463,7 +458,7 @@ def _(artifact_lineage, entity, panel_grid, project, text_blocks):
     loaded_report = wr.Report.from_url(quickstart_report.url)
     loaded_report.description = "Created, loaded, and updated with the Weights & Biases Report API"
     loaded_report.save()
-    return (quickstart_report,)
+    return
 
 
 @app.cell(hide_code=True)
@@ -485,7 +480,7 @@ def _():
 
 
 @app.cell
-def _(entity, project):
+def _(block_gallery_report, entity, project):
     resize_report = wr.Report(
             entity=entity,
             project=project,
@@ -509,7 +504,9 @@ def _(entity, project):
                 )
             ],
         )
-    return (resize_report,)
+
+    block_gallery_report.save()
+    return
 
 
 @app.cell(hide_code=True)
@@ -564,6 +561,8 @@ def _(entity, project):
                 wr.Video(url="https://www.youtube.com/embed/6riDJMI-Y8U"),
             ],
         )
+
+    block_gallery_report.save()
     return (block_gallery_report,)
 
 
@@ -636,167 +635,8 @@ def _(entity, project):
                 wr.WeaveBlockArtifactVersionedFile(entity=entity, project=project, artifact="model-1", version="v0", file="dataframe.table.json"),
             ],
         )
-    return (panel_gallery_report,)
 
-
-@app.cell(hide_code=True)
-def _():
-    mo.md(r"""
-    ### Related Reports, grouped colors, and combined blocks
-
-    These two drafts use the original tutorial's public CleanRL runs in
-    `openrlbenchmark/cleanrl`. They show reinforcement-learning metrics and videos.
-    Viewing the data requires access to that project. `RunsetGroup` assigns colors to
-    specific configuration groups, using each configuration field as the key and
-    its observed setting as the value.
-
-    You can combine two Reports by concatenating their block lists. Publishing later
-    also creates a Report with `wr.Link` objects pointing to these two saved Reports.
-    `MarkdownBlock` supports ordinary Markdown links as well.
-    """)
-    return
-
-
-@app.cell
-def _(entity, project):
-    related_report_one = wr.Report(
-            entity=entity,
-            project=project,
-            title="Report 1",
-            description="Great content coming from Report 1",
-            blocks=[
-                wr.H1(text="Heading from Report 1"),
-                wr.P(text="Compare the public CleanRL experiments using the panels below."),
-                wr.PanelGrid(
-                    panels=[
-                        wr.LinePlot(title="Episodic Return", x="global_step", y=["charts/episodic_return"], smoothing_factor=0.85, groupby_aggfunc="mean", groupby_rangefunc="minmax", layout=wr.Layout(x=0, y=0, w=12, h=8)),
-                        wr.MediaBrowser(media_keys=["videos"], num_columns=4, layout=wr.Layout(w=12, h=8)),
-                    ],
-                    runsets=[wr.Runset(entity="openrlbenchmark", project="cleanrl", query="bigfish", groupby=["exp_name"])],
-                    custom_run_colors={
-                        wr.RunsetGroup(runset_name="Run set", keys=(wr.RunsetGroupKey(key=wr.Config("exp_name"), value="ppg_procgen"),)): "#2980b9",
-                        wr.RunsetGroup(runset_name="Run set", keys=(wr.RunsetGroupKey(key=wr.Config("exp_name"), value="ppo_procgen"),)): "#e74c3c",
-                    },
-                ),
-            ],
-        )
-
-    related_report_two = wr.Report(
-            entity=entity,
-            project=project,
-            title="Report 2",
-            description="Great content coming from Report 2",
-            blocks=[
-                wr.H1(text="Heading from Report 2"),
-                wr.P(text="Compare the public CleanRL experiments using the panels below."),
-                wr.PanelGrid(
-                    panels=[
-                        wr.LinePlot(title="SPS", x="global_step", y=["charts/SPS"]),
-                        wr.LinePlot(title="Episodic Length", x="global_step", y=["charts/episodic_length"]),
-                        wr.LinePlot(title="Episodic Return", x="global_step", y=["charts/episodic_return"]),
-                    ],
-                    runsets=[
-                        wr.Runset(entity="openrlbenchmark", project="cleanrl", name="DQN", groupby=["exp_name"]),
-                        wr.Runset(entity="openrlbenchmark", project="cleanrl", name="SAC-discrete 0.8", groupby=["exp_name"]),
-                        wr.Runset(entity="openrlbenchmark", project="cleanrl", name="SAC-discrete 0.88", groupby=["exp_name"]),
-                    ],
-                    custom_run_colors={
-                        wr.RunsetGroup(runset_name="DQN", keys=(wr.RunsetGroupKey(key=wr.Config("exp_name"), value="dqn_atari"),)): "#e84118",
-                        wr.RunsetGroup(runset_name="SAC-discrete 0.8", keys=(wr.RunsetGroupKey(key=wr.Config("exp_name"), value="sac_atari"),)): "#fbc531",
-                        wr.RunsetGroup(runset_name="SAC-discrete 0.88", keys=(wr.RunsetGroupKey(key=wr.Config("exp_name"), value="sac_atari"),)): "#00a8ff",
-                    },
-                ),
-            ],
-        )
-    return related_report_one, related_report_two
-
-
-@app.cell
-def _(entity, project, related_report_one, related_report_two):
-    combined_report = wr.Report(
-        entity=entity, project=project, title="Combined blocks report",
-        description="Blocks from both related Reports",
-        blocks=[*related_report_one.blocks, *related_report_two.blocks],
-    )
-    return (combined_report,)
-
-
-@app.cell(hide_code=True)
-def _():
-    mo.md(r"""
-    ### Publish the FAQ examples
-
-    The next action loads the saved Quickstart Report into a fresh object, changes
-    its width, and calls `save(clone=True)` to create a separate copy. Loading a fresh
-    object matters: `save(clone=True)` changes the saved object's ID in the current
-    library, so cloning the original draft directly would change its save target.
-
-    It then saves the six drafts above and creates a links Report after both related
-    Report URLs exist. The first execution creates eight FAQ Reports. Rerunning the publishing
-    cell updates the six saved drafts and creates another width clone and links
-    Report, provided you have not rebuilt those drafts. Save the Quickstart Report first.
-    """)
-    return
-
-
-@app.cell
-def _(
-    block_gallery_report,
-    combined_report,
-    entity,
-    panel_gallery_report,
-    project,
-    quickstart_report,
-    related_report_one,
-    related_report_two,
-    resize_report,
-):
-    wide_report = wr.Report.from_url(quickstart_report.url)
-    wide_report.width = "fluid"
-    wide_report.save(clone=True)
-
-    for faq_draft in [
-        resize_report, block_gallery_report, panel_gallery_report,
-        related_report_one, related_report_two, combined_report,
-    ]:
-        faq_draft.save()
-
-    links_report = wr.Report(
-        entity=entity, project=project, title="Report with links",
-        description="Link related Reports with rich text or Markdown",
-        blocks=[
-            wr.H1(["Results from ", wr.Link("Report 1", url=related_report_one.url)]),
-            wr.P(["Compare these results with ", wr.Link("Report 2", url=related_report_two.url)]),
-            wr.MarkdownBlock(f"Also visit [Report 1]({related_report_one.url}) and [Report 2]({related_report_two.url})."),
-        ],
-    )
-    links_report.save()
-    return
-
-
-@app.cell(hide_code=True)
-def _():
-    mo.md(r"""
-    ## Update lists of blocks explicitly
-
-    A Report contains lists such as `report.blocks`, `panel_grid.panels`, and
-    `panel_grid.runsets`. Object-reference behavior can vary across library versions.
-    To make an update explicit, edit the block and then reassign the block list.
-    Keep related mutations in one cell so marimo doesn't need to infer their order.
-
-    The following example changes only the local object. It does not call `save()`.
-    """)
-    return
-
-
-@app.cell
-def _(entity, project):
-    assignment_report = wr.Report(entity=entity, project=project)
-    heading = wr.H1(text=["Hello", " World!"])
-    assignment_report.blocks = [heading]
-    heading.text = ["Something", " New"]
-    assignment_report.blocks = [heading]
-    print(assignment_report.blocks[0].text)
+    panel_gallery_report.save()
     return
 
 
