@@ -163,7 +163,6 @@ def _():
     available_entities = sorted({
         _value
         for _value in (
-            getattr(_viewer, "username", None),
             getattr(_viewer, "entity", None),
             *_viewer.teams,
         )

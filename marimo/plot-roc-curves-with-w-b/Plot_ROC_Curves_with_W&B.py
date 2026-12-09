@@ -177,7 +177,6 @@ def _(wandb_api_form):
     available_entities = sorted({
         _value
         for _value in (
-            getattr(_viewer, "username", None),
             getattr(_viewer, "entity", None),
             *_viewer.teams,
         )
