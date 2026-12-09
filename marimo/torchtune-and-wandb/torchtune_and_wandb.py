@@ -298,6 +298,7 @@ def _():
     max_steps = 10
     batch_size = 2 if training_device == "cuda" else 1
     learning_rate = 2e-4
+    seed = 42
     max_length = 256
     run_name = "smollm2-lora-demo"
     cache_dir = "/tmp/huggingface"
@@ -315,6 +316,7 @@ def _():
         output_root,
         run_name,
         sample_count,
+        seed,
         training_device,
     )
 
@@ -336,14 +338,14 @@ def _():
 
 
 @app.cell
-def _(cache_dir, dataset_id, sample_count):
+def _(cache_dir, dataset_id, sample_count, seed):
     train_dataset = load_dataset(
         dataset_id,
         split="train",
         streaming=True,
         cache_dir=cache_dir,
     )
-    train_dataset = train_dataset.shuffle(seed=42, buffer_size=1000).take(sample_count)
+    train_dataset = train_dataset.shuffle(seed=seed, buffer_size=1000).take(sample_count)
     return (train_dataset,)
 
 
@@ -424,6 +426,7 @@ def _(
     project,
     run_name,
     sample_count,
+    seed,
     train_dataset,
     training_device,
 ):
@@ -437,6 +440,8 @@ def _(
         cache_dir=cache_dir,
     )
     model.config.use_cache = False
+    # Trainer seeds training after PEFT has initialized the LoRA weights.
+    torch.manual_seed(seed)
     model = get_peft_model(model, lora_config)
 
     def _tokenize_conversation(example):
@@ -472,7 +477,7 @@ def _(
         optim="adamw_torch",
         dataloader_pin_memory=training_device == "cuda",
         use_cpu=training_device == "cpu",
-        seed=42,
+        seed=seed,
     )
 
     with wandb.init(
